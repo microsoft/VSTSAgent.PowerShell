@@ -41,6 +41,19 @@ $pat = Read-Host -AsSecureString
 Install-VSTSAgent -ServerUrl 'https://account.visualstudio.com' -PAT $pat -Name 'Agent01'
 ```
 
+Install an agent to run as a Group Managed Service Account (GMSA). The GMSA
+must already be installed and granted to the machine, and the account name
+must include the domain (for example, `DOMAIN\AgentService$`).
+
+```powershell
+$gmsaCredential = New-Object System.Management.Automation.PSCredential(
+    'DOMAIN\AgentService$', (New-Object System.Security.SecureString)
+)
+$pat = Read-Host -AsSecureString
+Install-VSTSAgent -ServerUrl 'https://account.visualstudio.com' -PAT $pat `
+    -Name 'Agent01' -LogonCredential $gmsaCredential
+```
+
 Uninstall any VSTS Agents:
 
 ```powershell
