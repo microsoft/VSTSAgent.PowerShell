@@ -194,7 +194,9 @@ function Find-VSTSAgent {
 .PARAMETER Replace
     Should the new agent replace any existing one on the account?
 .PARAMETER LogonCredential
-    What user credentials should be used by the agent service?
+    What user credentials should be used by the agent service. To use a Group
+    Managed Service Account (GMSA), supply the GMSA name as the user name and
+    an empty SecureString as the password.
 .PARAMETER Cache
     Where should agent downloads be cached?
 .PARAMETER AgentType
@@ -341,7 +343,10 @@ function Install-VSTSAgent {
     if ($ProjectName) { $configArgs += '--projectname', $ProjectName }
 
     if ( $Replace ) { $configArgs += '--replace' }
-    if ( $LogonCredential ) { $configArgs += '--windowsLogonAccount', $LogonCredential.UserName }
+    if ( $LogonCredential ) {
+        $configArgs += '--windowsLogonAccount', $LogonCredential.UserName
+        Write-Verbose "Configuring agent service to run as $($LogonCredential.UserName)"
+    }
     if ( $ProxyUrl ) { $configArgs += '--proxyurl', $ProxyUrl }
     if ( $Work ) { $configArgs += '--work', $Work }
 
@@ -350,9 +355,11 @@ function Install-VSTSAgent {
     $token = [System.Net.NetworkCredential]::new($null, $PAT).Password
     $configArgs += '--token', $token
 
-    if ( $LogonCredential ) {
-        $configArgs += '--windowsLogonPassword', `
-            [System.Net.NetworkCredential]::new($null, $LogonCredential.Password).Password
+    if ( $LogonCredential -and $LogonCredential.Password.Length -gt 0 ) {
+        $configArgs += '--windowsLogonPassword', $LogonCredential.GetNetworkCredential().Password
+    }
+    elseif ( $LogonCredential ) {
+        Write-Verbose "No logon password supplied; configuring $($LogonCredential.UserName) as a Group Managed Service Account"
     }
 
     $outFile = [io.path]::Combine($agentFolder, "out.log")
